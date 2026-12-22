@@ -1,3 +1,4 @@
+-- 加载界面模块：显示当前步骤与白色圆点动画。
 local T=game:GetService("TweenService")
 local U={}
 function U.new()
