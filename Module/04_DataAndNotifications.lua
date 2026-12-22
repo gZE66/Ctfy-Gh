@@ -1,0 +1,244 @@
+-- Data / Notifications 功能模块。
+do
+    local NOTIFY_AUDIO_URL = "https://raw.giteeusercontent.com/gaozi729/gaojp/raw/master/TZ.mp3"
+    local NOTIFY_PATH = "Gao hub/TZ.mp3"
+    local ON_AUDIO_URL = "https://gitee.com/gaozi729/gaojp/raw/master/on.mp3"
+    local OFF_AUDIO_URL = "https://gitee.com/gaozi729/gaojp/raw/master/off.mp3"
+    local ON_PATH = "Gao hub/on.mp3"
+    local OFF_PATH = "Gao hub/off.mp3"
+
+    local function getNotifyAudioAsset()
+        if not isfolder("Gao hub") then
+            makefolder("Gao hub")
+        end
+        if not isfile(NOTIFY_PATH) then
+            local success = pcall(function()
+                local data = game:HttpGet(NOTIFY_AUDIO_URL)
+                writefile(NOTIFY_PATH, data)
+            end)
+            if not success then
+                return nil
+            end
+        end
+        return getcustomasset(NOTIFY_PATH)
+    end
+
+    local function ensureToggleAudio()
+        if not isfolder("Gao hub") then
+            makefolder("Gao hub")
+        end
+        if not isfile(ON_PATH) then
+            pcall(function()
+                writefile(ON_PATH, game:HttpGet(ON_AUDIO_URL))
+            end)
+        end
+        if not isfile(OFF_PATH) then
+            pcall(function()
+                writefile(OFF_PATH, game:HttpGet(OFF_AUDIO_URL))
+            end)
+        end
+    end
+    ensureToggleAudio()
+
+    PlayToggleSound = function(state)
+        local path = state and ON_PATH or OFF_PATH
+        if not isfile(path) then
+            return
+        end
+        local asset = getcustomasset(path)
+        if not asset then
+            return
+        end
+        local sound = Instance.new("Sound")
+        sound.SoundId = asset
+        sound.Volume = 1.5
+        sound.Parent = SoundService
+        sound:Play()
+        game.Debris:AddItem(sound, 2)
+    end
+
+    moveBuilding = function(building, position)
+        ReplicatedStorage:WaitForChild('movebuilding'):FireServer(building, position)
+    end
+
+    Notify = function(title, desc, duration)
+        local playSound = true
+        if _G.SuppressNotifySound then
+            _G.SuppressNotifySound = false
+            playSound = false
+        end
+        if playSound then
+            local asset = getNotifyAudioAsset()
+            local sound
+            if asset then
+                sound = Instance.new("Sound")
+                sound.SoundId = asset
+            else
+                sound = Instance.new("Sound")
+                sound.SoundId = "rbxassetid://6979299092"
+            end
+            sound.Parent = SoundService
+            sound:Play()
+            game.Debris:AddItem(sound, 2)
+        end
+        local iconName = "bell"
+        local t = string.lower(tostring(title or ""))
+        if string.find(t, "错误") then
+            iconName = "circle-alert"
+        elseif string.find(t, "警告") then
+            iconName = "triangle-alert"
+        elseif string.find(t, "成功") then
+            iconName = "circle-check"
+        elseif string.find(t, "信息") or string.find(t, "提示") then
+            iconName = "info"
+        end
+        NoticeLib.ShowNotification(iconName, title, desc, duration or 3)
+    end
+
+    SuppressedNotify = function(...)
+        _G.SuppressNotifySound = true
+        local args = table.pack(...)
+        Notify(table.unpack(args, 1, args.n))
+    end
+
+    startCapsCollection = function()
+        task.spawn(function()
+            while Config.Caps do
+                for _, descendant in ipairs(Workspace:GetDescendants()) do
+                    if table.find(BottleCapParts, descendant.Name) then
+                        if descendant:IsA('Model') and table.find(PileModels, descendant.Name) then
+                            ReplicatedStorage.Network.TakeBottleCap:FireServer(descendant)
+                            descendant:Destroy()
+                        elseif descendant:IsA('Model') then
+                            for _, child in ipairs(descendant:GetChildren()) do
+                                if child:IsA('MeshPart') then
+                                    ReplicatedStorage.Network.TakeBottleCap:FireServer(child)
+                                end
+                            end
+                        else
+                            ReplicatedStorage.Network.TakeBottleCap:FireServer(descendant)
+                            descendant:Destroy()
+                        end
+                    end
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+
+    showBackpackWarning = function(callback)
+        NoticeLib.ShowDialog("警告", "确定此操作?",
+            {
+                { Text = "已阅读警告并继续", Callback = function()
+                    callback()
+                end },
+                { Text = "取消", Callback = function() end }
+            },
+            "circle-alert"
+        )
+    end
+end
+
+do
+    local userId = LocalPlayer.UserId
+    local thumbType = Enum.ThumbnailType.HeadShot
+    local thumbSize = Enum.ThumbnailSize.Size420x420
+    local avatarUrl = Players:GetUserThumbnailAsync(userId, thumbType, thumbSize)
+
+    local InfoTab = Tabs.Info
+    InfoTab:UpdateWarningBox({
+        Title = "1.13+ 更新日志：",
+        Text = "<font color=\"rgb(73,230,133)\">[-]建筑物传送\n[+]捐赠\n[+]传送方法\n[*]UI\n[*]瓶盖农场</font>",
+        IsNormal = true,
+        Visible = true,
+        LockSize = true,
+    })
+
+    local InfoLeft = InfoTab:AddLeftGroupbox({
+        Name = "玩家信息",
+        IconName = "user",
+        Description = "当前用户信息",
+    })
+    InfoLeft:AddImage("PlayerAvatarInfo", { Image = avatarUrl, Height = 200 })
+    InfoLeft:AddDivider()
+    local nameLabel = InfoLeft:AddLabel("PlayerName")
+    nameLabel:SetText("[<font color=\"rgb(73,230,133)\">用户名: " .. LocalPlayer.Name .. "</font>]")
+
+    local InfoRightTabbox = InfoTab:AddRightTabbox()
+    local QQTab = InfoRightTabbox:AddTab("QQ群")
+    local ContributorTab = InfoRightTabbox:AddTab("贡献者")
+    QQTab:AddLabel("QQ群号: <font color=\"#FFFF00\">1022556003</font>", true)
+    ContributorTab:AddLabel("所有者:[<font color=\"#00FF00\">GaoLaoBa</font>]", true)
+
+    ContributorTab:AddButton("捐赠", function()
+        if Library.Dialogues["DonateDialog"] then
+            pcall(function()
+                Library.Dialogues["DonateDialog"]:Dismiss()
+            end)
+        end
+
+        local dialog = Window:AddDialog("DonateDialog", {
+            Title = "捐赠",
+            Description = "如果你感觉到好用 可以捐赠,感谢您的支持！",
+            AutoDismiss = true,
+            OutsideClickDismiss = true,
+            FooterButtons = {
+                { Title = "关闭", Variant = "Secondary", Callback = function(d)
+                    d:Dismiss()
+                end }
+            }
+        })
+
+        local imageUrl = "https://raw.giteeusercontent.com/gaozi729/gaojp/raw/master/p.jpg"
+        local resolved = ResolveRemoteImage(imageUrl)
+        if resolved then
+            dialog:AddImage("DonateImage", {
+                Image = resolved,
+                ScaleType = Enum.ScaleType.Fit,
+                Height = 300,
+            })
+        end
+    end)
+end
+
+do
+    local PlayerProps = Tabs.Main:AddLeftGroupbox({
+        Name = "玩家",
+        IconName = "user",
+        Description = "调整玩家移动速度并锁定",
+    })
+    PlayerProps:AddInput("PlayerSpeedInput", {
+        Text = "移动速度", Default = tostring(Config.PlayerSpeed),
+        Placeholder = "输入数字", Numeric = true,
+        Callback = function(v)
+            local num = tonumber(v)
+            if num and num > 0 then
+                Config.PlayerSpeed = num
+            end
+        end
+    })
+    local LockSpeedToggle = PlayerProps:AddToggle("LockSpeed", {
+        Text = "应用速度", Default = false,
+        Callback = function(v)
+            PlayToggleSound(v)
+            Config.LockSpeed = v
+            if v then
+                task.spawn(function()
+                    while Config.LockSpeed do
+                        local char = LocalPlayer.Character
+                        if char then
+                            local hum = char:FindFirstChildWhichIsA("Humanoid")
+                            if hum then
+                                hum.WalkSpeed = Config.PlayerSpeed
+                            end
+                        end
+                        task.wait(0.5)
+                    end
+                end)
+            end
+        end
+    })
+    LockSpeedToggle:AddKeyPicker("LockSpeedKeybind", { Default = "V", SyncToggleState = true, Mode = "Toggle", Text = "应用速度" })
+end
+
+local CapsToggle
