@@ -1,4 +1,7 @@
--- Data / Notifications 功能模块。
+-- Gao hub 1.15 功能模块：04_DataAndNotifications。
+local PlayToggleSound, Notify, SuppressedNotify, moveBuilding
+local startCapsCollection, showBackpackWarning
+
 do
     local NOTIFY_AUDIO_URL = "https://raw.giteeusercontent.com/gaozi729/gaojp/raw/master/TZ.mp3"
     local NOTIFY_PATH = "Gao hub/TZ.mp3"
@@ -147,12 +150,35 @@ do
 
     local InfoTab = Tabs.Info
     InfoTab:UpdateWarningBox({
-        Title = "1.13+ 更新日志：",
-        Text = "<font color=\"rgb(73,230,133)\">[-]建筑物传送\n[+]捐赠\n[+]传送方法\n[*]UI\n[*]瓶盖农场</font>",
+        Title = "1.15 更新日志：",
+        Text = "<font color=\"rgb(73,230,133)\">[+]新增遗产选项卡，集中收纳低频功能\n[+]加入自动沙漠 1500m 任务入口，保留原项目完整界面与逻辑\n[+]新增遗产内容警告提示\n[*]瓶盖农场、删除工具与背包调试迁移至遗产\n[*]更新模块版本检测与本地完整性校验</font>",
         IsNormal = true,
         Visible = true,
         LockSize = true,
     })
+
+    Tabs.Legacy:UpdateWarningBox({
+        Title = "遗产内容警告",
+        Text = "这些全部是遗产内容，可能没有作用。部分功能可能因游戏更新或接口变化而失效。此选项卡用于纪念与保留旧功能。",
+        IsNormal = false,
+        Visible = true,
+        LockSize = true,
+    })
+
+    Tabs.Legacy:AddLeftGroupbox({
+        Name = "自动沙漠任务",
+        IconName = "route",
+        Description = "原版 1500m 自动任务项目",
+    }):AddButton("启动自动沙漠 1500m 任务", function()
+        if type(_G.GaoHubStart1500mTask) ~= "function" then
+            Notify("遗产任务", "任务模块尚未加载，请重新执行加载器", 5)
+            return
+        end
+        local ok, err = pcall(_G.GaoHubStart1500mTask)
+        if not ok then
+            Notify("遗产任务", "启动失败：" .. tostring(err), 6)
+        end
+    end)
 
     local InfoLeft = InfoTab:AddLeftGroupbox({
         Name = "玩家信息",
@@ -242,3 +268,121 @@ do
 end
 
 local CapsToggle
+do
+    local autoRoadRunning = false
+    local ignoreAutoRoadCallback = false
+    local autoRoadCoroutine = nil
+
+    local function stopAutoRoad()
+        autoRoadRunning = false
+        if autoRoadCoroutine then
+            autoRoadCoroutine = nil
+        end
+        local char = LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChildWhichIsA("Humanoid")
+            if hum then
+                hum.PlatformStand = false
+                hum.AutoRotate = true
+            end
+        end
+    end
+
+    local function startAutoRoad()
+        if autoRoadRunning then
+            return
+        end
+        autoRoadRunning = true
+        autoRoadCoroutine = task.spawn(function()
+            local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+            local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+            local humanoid = character:WaitForChild("Humanoid")
+            humanoid.PlatformStand = true
+            humanoid.AutoRotate = false
+
+            local roadsContainer = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Roads")
+            if not roadsContainer then
+                autoRoadRunning = false
+                return
+            end
+
+            local function getRoadPosition(road)
+                if road:IsA("BasePart") then
+                    return road.Position
+                elseif road:IsA("Model") then
+                    local primary = road.PrimaryPart
+                    if primary then
+                        return primary.Position
+                    end
+                    for _, part in ipairs(road:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            return part.Position
+                        end
+                    end
+                end
+                return nil
+            end
+
+            local function getAllRoads()
+                local roads = {}
+                for _, child in ipairs(roadsContainer:GetChildren()) do
+                    local pos = getRoadPosition(child)
+                    if pos then
+                        table.insert(roads, { obj = child, pos = pos })
+                    end
+                end
+                return roads
+            end
+
+            local function moveBackward()
+                local currentPos = humanoidRootPart.Position
+                humanoidRootPart.CFrame = CFrame.new(currentPos.X, currentPos.Y, currentPos.Z - 10)
+            end
+
+            local globalMinZ = math.huge
+            local TOLERANCE = 0.001
+
+            while autoRoadRunning do
+                local roads = getAllRoads()
+                table.sort(roads, function(a, b)
+                    return a.pos.Z < b.pos.Z
+                end)
+                if #roads == 0 then
+                    while autoRoadRunning do
+                        moveBackward()
+                        task.wait()
+                        if #getAllRoads() > 0 then
+                            break
+                        end
+                    end
+                    continue
+                end
+                local minData = roads[1]
+                local minZ = minData.pos.Z
+                if minZ < globalMinZ - TOLERANCE then
+                    local targetPos = minData.pos
+                    humanoidRootPart.CFrame = CFrame.new(targetPos.X, targetPos.Y + 50, targetPos.Z)
+                    globalMinZ = minZ
+                else
+                    while autoRoadRunning do
+                        moveBackward()
+                        task.wait()
+                        local newRoads = getAllRoads()
+                        table.sort(newRoads, function(a, b)
+                            return a.pos.Z < b.pos.Z
+                        end)
+                        if #newRoads > 0 and newRoads[1].pos.Z < globalMinZ - TOLERANCE then
+                            break
+                        end
+                    end
+                end
+            end
+            if humanoid then
+                humanoid.PlatformStand = false
+                humanoid.AutoRotate = true
+            end
+            autoRoadRunning = false
+        end)
+    end
+
+    

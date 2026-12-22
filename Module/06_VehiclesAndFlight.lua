@@ -1,6 +1,5 @@
--- Vehicles / Flight 功能模块。
-do
-    local VehicleGroup = Tabs.Vehicle:AddLeftGroupbox({
+-- Gao hub 1.15 功能模块：06_VehiclesAndFlight。
+local VehicleGroup = Tabs.Vehicle:AddLeftGroupbox({
         Name = "车辆",
         IconName = "truck",
         Description = "一些车辆属性",
@@ -592,3 +591,6 @@ do
         enableFly()
     end
 end
+
+do
+    

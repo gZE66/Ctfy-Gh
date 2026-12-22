@@ -1,6 +1,5 @@
--- PlayerManagement 功能模块。
-do
-    local OtherPlayer = Tabs.Other:AddRightGroupbox({
+-- Gao hub 1.15 功能模块：10_PlayerManagement。
+local OtherPlayer = Tabs.Other:AddRightGroupbox({
         Name = "玩家管理",
         IconName = "users",
         Description = "部分功能仅限老版本",
@@ -118,7 +117,7 @@ do
 end
 
 do
-    local MainRightBackpackDebug = Tabs.Other:AddRightGroupbox({
+    local MainRightBackpackDebug = Tabs.Legacy:AddRightGroupbox({
         Name = "背包调试",
         IconName = "package",
         Description = "用于背包10以上",
@@ -234,83 +233,4 @@ do
 end
 
 do
-    local VisualSettings = Tabs.Visual:AddRightGroupbox({
-        Name = "视野",
-        IconName = "eye",
-        Description = "调整并锁定视野（FOV）",
-    })
-    VisualSettings:AddSlider("FOVSlider", {
-        Text = "视野", Default = Config.FieldOfView, Min = 60, Max = 120, Rounding = 0,
-        Callback = function(v)
-            Config.FieldOfView = v
-            if not Config.LockFOV then
-                workspace.CurrentCamera.FieldOfView = v
-            end
-        end
-    })
-    VisualSettings:AddToggle("LockFOV", {
-        Text = "锁定视野", Default = false,
-        Callback = function(v)
-            PlayToggleSound(v)
-            Config.LockFOV = v
-            if v then
-                task.spawn(function()
-                    while Config.LockFOV do
-                        workspace.CurrentCamera.FieldOfView = Config.FieldOfView
-                        task.wait(0.5)
-                    end
-                end)
-            end
-        end
-    })
-end
-
-do
-    local VisualThirdPerson = Tabs.Visual:AddRightGroupbox({
-        Name = "第三人称",
-        IconName = "camera",
-        Description = "启用第三人称视角并调整偏移",
-    })
-    local showModelToggle
-
-    local thirdPersonToggle = VisualThirdPerson:AddToggle("ThirdPerson", {
-        Text = "启用第三人称", Default = false,
-        Callback = function(v)
-            PlayToggleSound(v)
-            Config.ThirdPerson = v
-            if v then
-                Config.ShowModel = true
-                showModelToggle:SetValue(true)
-            else
-                Config.ShowModel = false
-                showModelToggle:SetValue(false)
-            end
-        end
-    })
-    thirdPersonToggle:AddKeyPicker("ThirdPersonKeybind", { Default = "T", SyncToggleState = true, Mode = "Toggle", Text = "第三人称" })
-
-    showModelToggle = VisualThirdPerson:AddToggle("ShowModel", {
-        Text = "显示玩家模型", Default = false,
-        Callback = function(v)
-            PlayToggleSound(v)
-            Config.ShowModel = v
-            if Config.ThirdPerson and not v then
-                SuppressedNotify("提示", "请关闭第三人称，再关闭显示模型", 3)
-                showModelToggle:SetValue(true)
-                Config.ShowModel = true
-                return
-            end
-        end
-    })
-
-    VisualThirdPerson:AddDivider()
-    VisualThirdPerson:AddSlider("OffsetX", { Text = "X 偏移", Default = Config.OffsetX, Min = -10, Max = 10, Rounding = 1, Callback = function(v)
-        Config.OffsetX = v
-    end })
-    VisualThirdPerson:AddSlider("OffsetY", { Text = "Y 偏移", Default = Config.OffsetY, Min = -10, Max = 10, Rounding = 1, Callback = function(v)
-        Config.OffsetY = v
-    end })
-    VisualThirdPerson:AddSlider("OffsetZ", { Text = "Z 偏移", Default = Config.OffsetZ, Min = -10, Max = 10, Rounding = 1, Callback = function(v)
-        Config.OffsetZ = v
-    end })
-end
+    

@@ -1,6 +1,5 @@
--- Guns / World 功能模块。
-do
-    local GunGroup = Tabs.Gun:AddLeftGroupbox({
+-- Gao hub 1.15 功能模块：09_GunsAndWorld。
+local GunGroup = Tabs.Gun:AddLeftGroupbox({
         Name = "枪械修改",
         IconName = "crosshair",
         Description = "一些枪械配置修改",
@@ -186,3 +185,6 @@ do
         end
     })
 end
+
+do
+    

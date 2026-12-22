@@ -1,6 +1,5 @@
--- Items 功能模块。
-do
-    local ItemsGroup = Tabs.Items:AddLeftGroupbox({
+-- Gao hub 1.15 功能模块：08_Items。
+local ItemsGroup = Tabs.Items:AddLeftGroupbox({
         Name = "物品",
         IconName = "package",
         Description = "选择物品类型后点击按钮把物品传送到身边",
@@ -287,3 +286,6 @@ do
         end
     end)
 end
+
+do
+    

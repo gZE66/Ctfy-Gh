@@ -1,6 +1,5 @@
--- Settings / Finalize 功能模块。
-do
-    local MenuGroup = Tabs.Settings:AddLeftGroupbox({
+-- Gao hub 1.15 功能模块：12_SettingsAndFinalize。
+local MenuGroup = Tabs.Settings:AddLeftGroupbox({
         Name = "菜单",
         IconName = "settings",
         Description = "UI",

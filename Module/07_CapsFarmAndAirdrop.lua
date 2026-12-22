@@ -1,6 +1,5 @@
--- CapsFarm / Airdrop 功能模块。
-do
-    local PumpkinTabBox = Tabs.Main:AddRightTabbox()
+-- Gao hub 1.15 功能模块：07_CapsFarmAndAirdrop。
+local PumpkinTabBox = Tabs.Legacy:AddRightTabbox()
     local PumpSwitchTab = PumpkinTabBox:AddTab("主要")
     local PumpSettingsTab = PumpkinTabBox:AddTab("配置")
 
@@ -501,3 +500,6 @@ do
         end
     })
 end
+
+do
+    

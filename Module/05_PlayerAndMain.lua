@@ -1,122 +1,5 @@
--- Player / Main 功能模块。
-do
-    local autoRoadRunning = false
-    local ignoreAutoRoadCallback = false
-    local autoRoadCoroutine = nil
-
-    local function stopAutoRoad()
-        autoRoadRunning = false
-        if autoRoadCoroutine then
-            autoRoadCoroutine = nil
-        end
-        local char = LocalPlayer.Character
-        if char then
-            local hum = char:FindFirstChildWhichIsA("Humanoid")
-            if hum then
-                hum.PlatformStand = false
-                hum.AutoRotate = true
-            end
-        end
-    end
-
-    local function startAutoRoad()
-        if autoRoadRunning then
-            return
-        end
-        autoRoadRunning = true
-        autoRoadCoroutine = task.spawn(function()
-            local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-            local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
-            local humanoid = character:WaitForChild("Humanoid")
-            humanoid.PlatformStand = true
-            humanoid.AutoRotate = false
-
-            local roadsContainer = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Roads")
-            if not roadsContainer then
-                autoRoadRunning = false
-                return
-            end
-
-            local function getRoadPosition(road)
-                if road:IsA("BasePart") then
-                    return road.Position
-                elseif road:IsA("Model") then
-                    local primary = road.PrimaryPart
-                    if primary then
-                        return primary.Position
-                    end
-                    for _, part in ipairs(road:GetDescendants()) do
-                        if part:IsA("BasePart") then
-                            return part.Position
-                        end
-                    end
-                end
-                return nil
-            end
-
-            local function getAllRoads()
-                local roads = {}
-                for _, child in ipairs(roadsContainer:GetChildren()) do
-                    local pos = getRoadPosition(child)
-                    if pos then
-                        table.insert(roads, { obj = child, pos = pos })
-                    end
-                end
-                return roads
-            end
-
-            local function moveBackward()
-                local currentPos = humanoidRootPart.Position
-                humanoidRootPart.CFrame = CFrame.new(currentPos.X, currentPos.Y, currentPos.Z - 10)
-            end
-
-            local globalMinZ = math.huge
-            local TOLERANCE = 0.001
-
-            while autoRoadRunning do
-                local roads = getAllRoads()
-                table.sort(roads, function(a, b)
-                    return a.pos.Z < b.pos.Z
-                end)
-                if #roads == 0 then
-                    while autoRoadRunning do
-                        moveBackward()
-                        task.wait()
-                        if #getAllRoads() > 0 then
-                            break
-                        end
-                    end
-                    continue
-                end
-                local minData = roads[1]
-                local minZ = minData.pos.Z
-                if minZ < globalMinZ - TOLERANCE then
-                    local targetPos = minData.pos
-                    humanoidRootPart.CFrame = CFrame.new(targetPos.X, targetPos.Y + 50, targetPos.Z)
-                    globalMinZ = minZ
-                else
-                    while autoRoadRunning do
-                        moveBackward()
-                        task.wait()
-                        local newRoads = getAllRoads()
-                        table.sort(newRoads, function(a, b)
-                            return a.pos.Z < b.pos.Z
-                        end)
-                        if #newRoads > 0 and newRoads[1].pos.Z < globalMinZ - TOLERANCE then
-                            break
-                        end
-                    end
-                end
-            end
-            if humanoid then
-                humanoid.PlatformStand = false
-                humanoid.AutoRotate = true
-            end
-            autoRoadRunning = false
-        end)
-    end
-
-    local MainLeft = Tabs.Main:AddLeftGroupbox({
+-- Gao hub 1.15 功能模块：05_PlayerAndMain。
+local MainLeft = Tabs.Main:AddLeftGroupbox({
         Name = "主要功能",
         IconName = "pointer",
         Description = "自动道路、自动收集瓶盖、神秘卖家与道具",
@@ -219,7 +102,12 @@ do
             end
         end,
     })
-    MainLeft:AddToggle("AutoDeleteUselessItems", {
+    local LegacyDeleteGroup = Tabs.Legacy:AddLeftGroupbox({
+        Name = "旧版物品清理",
+        IconName = "trash-2",
+        Description = "遗留的自动删除逻辑",
+    })
+    LegacyDeleteGroup:AddToggle("AutoDeleteUselessItems", {
         Text = "自动删除无用物品", Default = false,
         Callback = function(v)
             PlayToggleSound(v)
@@ -261,7 +149,7 @@ do
             end
         end
     })
-    MainLeft:AddSlider("DeleteInterval", {
+    LegacyDeleteGroup:AddSlider("DeleteInterval", {
         Text = "删除检查间隔", Default = 2, Min = 0.5, Max = 5, Rounding = 1,
         Callback = function(v)
             Config.DeleteInterval = v
@@ -269,7 +157,7 @@ do
     })
 
     local categoryValues = { "稀有物品", "武器", "食物", "爆炸物", "近战武器" }
-    MainLeft:AddDropdown("ExcludedCategories", {
+    LegacyDeleteGroup:AddDropdown("ExcludedCategories", {
         Values = categoryValues, Default = { 1 }, Multi = true,
         Text = "排除物品种类", Tooltip = "选中后，这些种类的物品将不会被删除",
         Callback = function(Value)
@@ -284,6 +172,27 @@ do
     })
     task.spawn(function()
         Options.ExcludedCategories:SetValue({ ["稀有物品"] = true })
+    end)
+
+
+
+    LegacyDeleteGroup:AddButton("获取删除道具", function()
+        if LocalPlayer.Backpack:FindFirstChild("删除工具") or (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("删除工具")) then
+            return
+        end
+        local tool = Instance.new("Tool")
+        tool.Name = "删除工具"
+        tool.RequiresHandle = false
+        tool.Parent = LocalPlayer.Backpack
+        tool.Activated:Connect(function()
+            local target = LocalPlayer:GetMouse().Target
+            if target then
+                local model = target:FindFirstAncestorOfClass("Model")
+                if model then
+                    ReplicatedStorage.teleport:FireServer(model, Vector3.new(math.huge, math.huge, math.huge))
+                end
+            end
+        end)
     end)
 
     MainLeft:AddDivider()
@@ -310,24 +219,7 @@ do
             end
         end)
     end)
-    MainLeft:AddButton("获取删除道具", function()
-        if LocalPlayer.Backpack:FindFirstChild("删除工具") or (LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("删除工具")) then
-            return
-        end
-        local tool = Instance.new("Tool")
-        tool.Name = "删除工具"
-        tool.RequiresHandle = false
-        tool.Parent = LocalPlayer.Backpack
-        tool.Activated:Connect(function()
-            local target = LocalPlayer:GetMouse().Target
-            if target then
-                local model = target:FindFirstAncestorOfClass("Model")
-                if model then
-                    ReplicatedStorage.teleport:FireServer(model, Vector3.new(math.huge, math.huge, math.huge))
-                end
-            end
-        end)
-    end)
+
     MainLeft:AddButton("无限跳跃", function()
         loadstring(game:HttpGet('https://pastefy.app/2ZKdOO9N/raw', true))()
     end)
@@ -547,3 +439,6 @@ do
         end
     })
 end
+
+do
+    

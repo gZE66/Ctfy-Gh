@@ -1,4 +1,4 @@
--- Window / Config 功能模块。
+-- Gao hub 1.15 功能模块：03_WindowAndConfig。
 local Window, Tabs
 do
     local ESPLibrary = loadstring(game:HttpGet(HTTP_URLS.ESP))()
@@ -6,7 +6,7 @@ do
 
     Window = Library:CreateWindow({
         Title = "Gao hub",
-        Footer = "1.13+ 用户: " .. LocalPlayer.Name,
+        Footer = "1.15 用户: " .. LocalPlayer.Name,
         Icon = 137852711514468,
         NotifySide = "Right",
         ShowCustomCursor = true,
@@ -21,6 +21,7 @@ do
         Visual = Window:AddTab({ Name = "视觉", Description = "视觉与ESP", Icon = "eye" }),
         Gun = Window:AddTab({ Name = "枪械", Description = "枪械修改", Icon = "crosshair" }),
         Settings = Window:AddTab({ Name = "配置", Description = "界面与保存设置", Icon = "settings" }),
+        Legacy = Window:AddTab({ Name = "遗产", Description = "低频与纪念性功能", Icon = "archive" }),
     }
 end
 
@@ -258,5 +259,3 @@ do
     end
 end
 
-local PlayToggleSound, Notify, SuppressedNotify, moveBuilding
-local startCapsCollection, showBackpackWarning
