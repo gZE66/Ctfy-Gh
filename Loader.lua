@@ -1,6 +1,5 @@
--- 加载器入口：检查版本、更新本地模块并启动 Gao hub。
 local ROOT="GaoHub_Complete"
-local BASE_URL="https://raw.githubusercontent.com/gZE66/Ctfy-Gh/refs/heads/main/Modules/"
+local BASE_URL="https://raw.githubusercontent.com/gZE66/Ctfy-Gh/refs/heads/main/Module/"
 local VERSION_URL="https://raw.githubusercontent.com/gZE66/Ctfy-Gh/refs/heads/main/Version.txt"
 local CURRENT_VERSION="1.15"
 local M={
@@ -39,7 +38,7 @@ local function hash(d)
  return string.format("%08x",h)
 end
 if not isfolder(ROOT) then makefolder(ROOT) end
-if not isfolder(ROOT.."/Modules") then makefolder(ROOT.."/Modules") end
+if not isfolder(ROOT.."/Module") then makefolder(ROOT.."/Module") end
 local remoteVersion=trim(game:HttpGet(VERSION_URL))
 if compareVersions(remoteVersion,CURRENT_VERSION)~=0 then
  error("远程版本为 "..remoteVersion.."，当前加载器为 "..CURRENT_VERSION.."；请先替换最新 Loader.lua")
@@ -62,7 +61,7 @@ local ok,err=pcall(function()
  if needsUpdate then ui:Set("发现新版本，正在更新至 "..CURRENT_VERSION) end
  for i,name in ipairs(names) do
   local meta=M[name]
-  local path=ROOT.."/Modules/"..name
+  local path=ROOT.."/Module/"..name
   local data
   if not needsUpdate and isfile(path) then
    local readOk,value=pcall(readfile,path)
